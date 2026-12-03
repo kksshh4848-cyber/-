@@ -1,0 +1,6 @@
+pandas>=2.0
+numpy>=1.24
+finance-datareader>=0.9.90
+pykrx>=1.2        # 선택: KRX 계정 필요
+opendartreader    # 선택: DART 재무/배당
+pytest
