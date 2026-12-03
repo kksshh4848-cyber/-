@@ -86,7 +86,7 @@ def main():
     a = ap.parse_args()
     d = Path(a.csv_dir)
     idx = krlib.normalize_ohlcv(pd.read_csv(d / f"{a.index}.csv"))
-    stocks = {p.stem: krlib.normalize_ohlcv(pd.read_csv(p)) for p in d.glob("*.csv") if p.stem not in ("KS11", "KQ11")}
+    stocks = {p.stem: krlib.normalize_ohlcv(pd.read_csv(p)) for p in (d / f"{t}.csv" for t in krlib.csv_tickers(d))}
     r = score_regime(idx, stocks)
     print(json.dumps(r, ensure_ascii=False, indent=2))
     if a.out:

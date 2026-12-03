@@ -85,14 +85,30 @@ def load_ohlcv(ticker: str, start: str, end: str | None = None, provider: str = 
     return df
 
 
+def csv_tickers(csv_dir: str | Path) -> list[str]:
+    """CSV 폴더의 종목 코드 목록 (지수·'_' 메타파일 제외)."""
+    return sorted(p.stem for p in Path(csv_dir).glob("*.csv") if p.stem not in ("KS11", "KQ11") and not p.stem.startswith("_"))
+
+
+def csv_names(csv_dir: str | Path) -> dict[str, str]:
+    p = Path(csv_dir) / "_names.csv"
+    if not p.exists():
+        return {}
+    d = pd.read_csv(p, dtype={"Code": str})
+    return dict(zip(d["Code"], d["Name"]))
+
+
 def index_symbol(market: str) -> str:
     return {"KOSPI": "KS11", "KOSDAQ": "KQ11"}[market.upper()]
 
 
 def list_universe(market: str = "KOSPI", min_marcap_won: float = 0, top_n: int | None = None) -> pd.DataFrame:
     """상장 종목 목록 (Code, Name, Market, Marcap). FinanceDataReader 사용."""
-    import FinanceDataReader as fdr
-    df = fdr.StockListing(market.upper())
+    try:
+        import FinanceDataReader as fdr
+        df = fdr.StockListing(market.upper())
+    except Exception:  # FDR 이 http://data.krx.co.kr 접속 실패 시(https 전용 프록시 등) 캐시 직접 조회
+        df = _listing_from_cache(market.upper())
     cols = [c for c in ["Code", "Name", "Market", "Marcap"] if c in df.columns]
     df = df[cols]
     if "Marcap" in df.columns:
@@ -100,6 +116,27 @@ def list_universe(market: str = "KOSPI", min_marcap_won: float = 0, top_n: int |
     # 우선주(코드가 0이 아닌 끝자리)·스팩 제외: 보통주 코드는 끝자리 0
     df = df[df["Code"].str.endswith("0") & ~df["Name"].str.contains("스팩|SPAC", regex=True)]
     return df.head(top_n) if top_n else df
+
+
+_CACHE_URL = "https://raw.githubusercontent.com/FinanceData/fdr_krx_data_cache/refs/heads/master/data/listing/krx/{d}.csv"
+
+
+def _listing_from_cache(market: str, max_back_days: int = 10) -> pd.DataFrame:
+    """FinanceDataReader 가 쓰는 KRX 일별 시세 캐시(GitHub)에서 가장 최근 유효 일자 목록을 읽는다."""
+    mid = {"KOSPI": "STK", "KOSDAQ": "KSQ", "KRX": None}[market]
+    for back in range(max_back_days + 1):
+        d = (pd.Timestamp.today().normalize() - pd.Timedelta(days=back))
+        if d.weekday() >= 5:
+            continue
+        try:
+            df = pd.read_csv(_CACHE_URL.format(d=d.strftime("%Y-%m-%d")), index_col=0, dtype={"Code": str, "MarketId": str})
+        except Exception:
+            continue
+        df["Marcap"] = pd.to_numeric(df["Marcap"], errors="coerce")
+        if df["Marcap"].notna().mean() < 0.9:  # 장 시작 전 빈 스냅샷은 건너뜀
+            continue
+        return df[df["MarketId"] == mid] if mid else df
+    raise RuntimeError("KRX 종목 목록을 가져오지 못했습니다 (FDR·캐시 모두 실패)")
 
 
 # ---- 지표 ---------------------------------------------------------------

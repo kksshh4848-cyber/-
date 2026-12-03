@@ -10,9 +10,10 @@
 | `kr-vcp-screener` | 트렌드 템플릿 + VCP 수축 + 돌파 상태 | vcp-screener |
 | `kr-value-dividend-screener` | PER·PBR·배당·ROE·배당성향 | value-dividend-screener |
 | `kr-market-regime` | 지수 추세·시장 폭·분배일 → 0~100 | market-breadth / top-detector / exposure-coach |
+| `kr-volatility-ranker` | 장중 출렁임 큰 우량주 순위(+3~7% 익절 매매용) | — (신규) |
 | `kr-risk-gate` | 손실 한도·연패 쿨다운·매매 전 체크리스트 | drawdown-circuit-breaker / pre-trade-discipline-gate |
 
-권장 흐름: `kr-market-regime` → `kr-vcp-screener`/`kr-value-dividend-screener` → `kr-position-sizer` → `kr-risk-gate`
+권장 흐름: `kr-market-regime` → `kr-volatility-ranker` / `kr-vcp-screener`/`kr-value-dividend-screener` → `kr-position-sizer` → `kr-risk-gate`
 
 ## 설치/실행
 ```bash
@@ -21,8 +22,11 @@ python .claude/skills/kr-stock-data/scripts/fetch.py --universe KOSPI --top 150 
 python -m pytest .claude/skills -q          # 단위 테스트 39개(합성 데이터)
 ```
 
-## 검증 상태 (중요)
-- ✅ 계산 로직·CLI: 합성 데이터 단위 테스트 + CSV 입력 end-to-end 실행 확인
-- ❌ **실데이터 미검증**: 개발 환경에서 KRX·DART·네이버 접속이 차단되어 FDR/pykrx 호출은 실행해보지 못했다. 로컬에서 첫 실행 시 `fetch.py`부터 확인할 것
-- ❌ 임계값(VCP·시장국면 점수 등)은 경험값이며 한국 시장 백테스트 전. 투자 권유 아님
-- ⚠ pykrx 1.2+ 는 KRX 계정(`KRX_ID`/`KRX_PW`) 필요. 세율·수수료 기본값은 가정치
+## 검증 상태 (2026-12-03)
+- ✅ 단위 테스트 43개 통과(합성 데이터)
+- ✅ **실데이터 검증**: 코스피 시총 상위 150종목 + 코스피·코스닥 지수 수집 성공(실패 0) → 시장국면·VCP·변동성순위 실행 확인
+  - 변동성 순위는 거래소 일별 캐시로 수작업 계산한 결과와 상위 종목 일치
+- ⚠ 가치·배당 스크리너의 pykrx 경로는 KRX 계정(`KRX_ID`/`KRX_PW`) 필요 → 미검증. CSV 입력 경로만 검증됨
+- ⚠ FinanceDataReader 종목목록은 `http://data.krx.co.kr` 를 쓴다. 차단되면 GitHub 캐시로 자동 우회
+- ❌ VCP·시장국면 임계값은 경험값이며 한국 시장 백테스트 전. 투자 권유 아님
+- ⚠ 세율·수수료 기본값은 가정치

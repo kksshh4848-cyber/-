@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import krlib  # noqa: E402
+import pandas as pd  # noqa: E402
 
 
 def main():
@@ -28,7 +29,11 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     tickers = list(a.tickers)
     if a.universe:
-        tickers += krlib.list_universe(a.universe, top_n=a.top)["Code"].tolist()
+        u = krlib.list_universe(a.universe, top_n=a.top)
+        tickers += u["Code"].tolist()
+        names = out / "_names.csv"   # 종목명 매핑(스크리너 출력용). '_' 로 시작하는 파일은 시세로 취급하지 않음
+        old = pd.read_csv(names, dtype={"Code": str}) if names.exists() else pd.DataFrame(columns=["Code", "Name"])
+        pd.concat([old, u[["Code", "Name"]]]).drop_duplicates("Code", keep="last").to_csv(names, index=False)
     if a.with_index:
         tickers += ["KS11", "KQ11"]
     ok, fail = 0, []

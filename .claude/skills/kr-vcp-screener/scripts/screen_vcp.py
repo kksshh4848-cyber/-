@@ -127,7 +127,7 @@ def main():
         u = krlib.list_universe(a.universe, top_n=a.top)
         tickers, names = u["Code"].tolist(), dict(zip(u["Code"], u["Name"]))
     elif a.csv_dir:
-        tickers = [p.stem for p in Path(a.csv_dir).glob("*.csv") if p.stem not in ("KS11", "KQ11")]
+        tickers, names = krlib.csv_tickers(a.csv_dir), krlib.csv_names(a.csv_dir)
     else:
         ap.error("--csv-dir, --universe, --tickers 중 하나 필요")
     try:
