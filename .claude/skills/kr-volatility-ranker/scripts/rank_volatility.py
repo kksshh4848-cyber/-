@@ -77,10 +77,15 @@ def main():
     try:
         u = krlib.list_universe("KRX")
         marcap = dict(zip(u["Code"], u["Marcap"]))
+        shares = dict(zip(u["Code"], u["Stocks"])) if "Stocks" in u.columns else {}
     except Exception as e:
         print(f"[경고] 시가총액 조회 실패 → 시총 필터 미적용: {e}", file=sys.stderr)
-        marcap = {}
+        marcap, shares = {}, {}
     stocks = {t: krlib.normalize_ohlcv(pd.read_csv(Path(a.csv_dir) / f"{t}.csv")) for t in krlib.csv_tickers(a.csv_dir)}
+    # 목록의 시총은 하루 늦을 수 있음 → 최신 종가 × 상장주식수로 재계산 (급등락일 경계 종목 누락 방지)
+    for t, df in stocks.items():
+        if t in shares and pd.notna(shares[t]):
+            marcap[t] = float(df["Close"].iloc[-1]) * float(shares[t])
     res = rank(stocks, marcap, a.min_marcap_jo * 1e12, a.days, tuple(a.exclude))
     print(f"기간 최근 {a.days}거래일 · 시총 {a.min_marcap_jo}조원 이상 · 대상 {len(res)}종목")
     print("순위 | 종목 | 시총(조) | 종가 | 장중출렁임% | +3%도달일 | +5%도달일 | 기간수익률% | 최대갭하락% | 경고")

@@ -109,7 +109,7 @@ def list_universe(market: str = "KOSPI", min_marcap_won: float = 0, top_n: int |
         df = fdr.StockListing(market.upper())
     except Exception:  # FDR 이 http://data.krx.co.kr 접속 실패 시(https 전용 프록시 등) 캐시 직접 조회
         df = _listing_from_cache(market.upper())
-    cols = [c for c in ["Code", "Name", "Market", "Marcap"] if c in df.columns]
+    cols = [c for c in ["Code", "Name", "Market", "Marcap", "Stocks"] if c in df.columns]
     df = df[cols]
     if "Marcap" in df.columns:
         df = df[df["Marcap"] >= min_marcap_won].sort_values("Marcap", ascending=False)
