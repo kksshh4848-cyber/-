@@ -87,7 +87,8 @@ def load_ohlcv(ticker: str, start: str, end: str | None = None, provider: str = 
 
 def csv_tickers(csv_dir: str | Path) -> list[str]:
     """CSV 폴더의 종목 코드 목록 (지수·'_' 메타파일 제외)."""
-    return sorted(p.stem for p in Path(csv_dir).glob("*.csv") if p.stem not in ("KS11", "KQ11") and not p.stem.startswith("_"))
+    import re  # 6자리 종목코드 형식 파일만 (결과 CSV 등이 섞여도 무시)
+    return sorted(p.stem for p in Path(csv_dir).glob("*.csv") if re.fullmatch(r"[0-9A-Z]{6}", p.stem))
 
 
 def csv_names(csv_dir: str | Path) -> dict[str, str]:
@@ -107,6 +108,9 @@ def list_universe(market: str = "KOSPI", min_marcap_won: float = 0, top_n: int |
     try:
         import FinanceDataReader as fdr
         df = fdr.StockListing(market.upper())
+        # 장 시작 전·장중에는 시총이 빈 스냅샷이 올 수 있음 → 최근 유효일 캐시로 대체
+        if pd.to_numeric(df.get("Marcap"), errors="coerce").notna().mean() < 0.9:
+            raise ValueError("empty marcap snapshot")
     except Exception:  # FDR 이 http://data.krx.co.kr 접속 실패 시(https 전용 프록시 등) 캐시 직접 조회
         df = _listing_from_cache(market.upper())
     cols = [c for c in ["Code", "Name", "Market", "Marcap", "Stocks"] if c in df.columns]
