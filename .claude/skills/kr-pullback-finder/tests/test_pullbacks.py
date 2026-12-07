@@ -7,7 +7,7 @@ import pandas as pd
 
 root = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(root / "kr-pullback-finder/scripts"), str(root / "kr-stock-data/scripts")]
-from find_pullbacks import KST, backtest, find_events, grade, outcome, scan  # noqa: E402
+from find_pullbacks import KST, apply_universe, backtest, find_events, grade, outcome, scan, status  # noqa: E402
 
 
 def frame(c, start="2026-01-01", vol=1e7):
@@ -38,7 +38,7 @@ def test_run_too_short():
 
 def test_grade():
     e = dict(run=4, retr=60, gain=8)
-    assert grade(e, 2000) == "A" and grade(e, 500) == "B"
+    assert grade(e) == "A" and grade(dict(run=4, retr=60, gain=3)) == "B"
     assert grade(dict(run=3, retr=60, gain=8), 2000) == "C" and grade(dict(run=5, retr=120, gain=8), 2000) == "C"
 
 
@@ -64,3 +64,13 @@ def test_backtest_runs():
     c = 100 * np.cumprod(1 + rng.normal(0.001, 0.02, 400))
     st = backtest({"X": frame(c)}, 0)
     assert set(st) <= {"A", "B", "C"} and all("3d" in v for v in st.values())
+
+
+def test_universe_filter_and_status():
+    now = datetime(2026, 12, 31, 16, 0, tzinfo=KST)
+    big = frame(FLAT + [102, 104, 106, 108, 103], vol=2e8)      # 거래대금 ≈ 200억
+    small = frame(FLAT + [102, 104, 106, 108, 103], vol=1e6)    # ≈ 1억
+    u = apply_universe({"BIG": big, "SML": small, "MID": big}, {"BIG": 30e12, "SML": 30e12, "MID": 13e12}, 20, 100, now)
+    assert list(u) == ["BIG"]
+    st = status(big)
+    assert st["streak"] == -1 and st["rally_run"] == 4 and st["retr_pct"] == 62 and st["days_since_peak"] == 1

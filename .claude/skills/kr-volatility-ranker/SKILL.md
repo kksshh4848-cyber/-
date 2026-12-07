@@ -1,6 +1,6 @@
 ---
 name: kr-volatility-ranker
-description: 국내 우량대형주(시총 10조원↑)를 최근 1개월 평균 거래대금(기본)·장중 출렁임·회전율로 순위 낸다. "거래량 많은 대형주", "단타할 종목", "변동성 큰 우량주" 요청에 사용. 하락중·이슈급등·큰갭하락·거래폭증·거래식음 경고, 예수금 기준 가격 상한 필터 포함.
+description: 국내 대형우량주(기본 시총 20조원↑·평균 거래대금 1000억↑)를 최근 1개월 평균 거래대금(기본)·장중 출렁임·회전율로 순위 낸다. "거래량 많은 대형주", "단타할 종목", "변동성 큰 우량주" 요청에 사용. 하락중·이슈급등·큰갭하락·거래폭증·거래식음 경고, 예수금 기준 가격 상한 필터 포함.
 ---
 
 # kr-volatility-ranker
@@ -11,7 +11,7 @@ description: 국내 우량대형주(시총 10조원↑)를 최근 1개월 평균
 
 ```bash
 python ../kr-stock-data/scripts/fetch.py --universe KOSPI --top 80 --start 2025-03-01 --out data/ --with-index
-python scripts/rank_volatility.py --csv-dir data/ --min-value-eok 1000 --max-price 560000   # 기본(원칙) 사용법
+python scripts/rank_volatility.py --csv-dir data/ --max-price 560000   # 기본값 = 시총 20조↑·거래대금 1000억↑ (원칙)
 python scripts/rank_volatility.py --csv-dir data/ --sort range --min-range 5                # 출렁임 순
 ```
 옵션: `--sort value|range|turnover` `--min-value-eok`(거래대금 하한, 억) `--min-range`(출렁임 하한 %) `--max-price`(예수금으로 1주 살 수 있는 가격) `--exclude 거래폭증 ...`
