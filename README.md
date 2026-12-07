@@ -11,14 +11,16 @@
 | `kr-value-dividend-screener` | PER·PBR·배당·ROE·배당성향 | value-dividend-screener |
 | `kr-market-regime` | 지수 추세·시장 폭·분배일 → 0~100 | market-breadth / top-detector / exposure-coach |
 | `kr-volatility-ranker` | 거래대금(기본)·장중 출렁임 큰 우량대형주 순위 | — (신규) |
+| `kr-pullback-finder` | 4일+ 상승 후 1~2일 내 상승분 절반↑ 반납한 눌림목 우선 소개(A/B/C) | — (신규) |
 | `kr-entry-planner` | 2일 흐름별 확률로 내일 매수 시간·매수가·매도가·수량 계획 | — (신규) |
 | `kr-risk-gate` | 손실 한도·연패 쿨다운·매매 전 체크리스트 | drawdown-circuit-breaker / pre-trade-discipline-gate |
 
 ## 현재 단타 원칙 (2026-12-07 기준)
 - 대상: **거래량(거래대금)이 높은 우량대형주** — 시총 10조원↑, 1개월 평균 거래대금 1,000억원↑
 - 익절 +3%(최대 7%), 손실 매도 안 함, 2~3일 보유. 전날 거래 폭증(20일 평균 2.5배↑) 종목은 다음날 매수 보류
+- **우선 소개**: 3~4일+ 연속 상승 후 1~2일 안에 상승분 절반 이상 반납한 종목 (백테스트상 4일+ 상승·반납 50~100%가 핵심)
 
-권장 흐름: `kr-market-regime` → `kr-volatility-ranker` → `kr-entry-planner` / `kr-vcp-screener`/`kr-value-dividend-screener` → `kr-position-sizer` → `kr-risk-gate`
+권장 흐름: `kr-market-regime` → `kr-pullback-finder` / `kr-volatility-ranker` → `kr-entry-planner` / `kr-vcp-screener`/`kr-value-dividend-screener` → `kr-position-sizer` → `kr-risk-gate`
 
 ## 설치/실행
 ```bash
