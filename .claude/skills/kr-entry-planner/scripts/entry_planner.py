@@ -126,6 +126,10 @@ def plan_one(df: pd.DataFrame, name: str, cash: float | None = None, hold: int =
     out = dict(name=name, asof=str(hist.index[-1].date()), partial_today=partial,
                live_price=None if live is None else float(live["Close"]),
                overall={r: summarize(s) for r, s in sims.items()}, scenarios=[])
+    v = hist["Volume"] * hist["Close"]  # 추정 거래대금
+    if len(v) >= 21:
+        out["avg_value_eok"] = round(float(v.iloc[-20:].mean() / 1e8))
+        out["last_value_ratio"] = round(float(v.iloc[-1] / v.iloc[-21:-1].mean()), 2)
     for label, st, ref in scenarios:
         best, table = choose(sims, st)
         sc = dict(label=label, state=st, ref_close=ref, table=table, best=best)
@@ -154,6 +158,10 @@ TIMING = [
 
 def render(p: dict) -> str:
     L = [f"## {p['name']}  (기준일 {p['asof']}{' · 오늘 장중 ' + format(int(p['live_price']), ',') + '원' if p['partial_today'] else ''})"]
+    if "avg_value_eok" in p:
+        r = p["last_value_ratio"]
+        warn = " ⚠ 거래폭증 → 다음날 시가매수 보류 권장(백테스트 최악 구간)" if r >= 2.5 else ""
+        L.append(f"거래대금(추정) 20일 평균 {p['avg_value_eok']:,}억 · 기준일 거래 {r}배{warn}")
     for sc in p["scenarios"]:
         L.append(f"[{sc['label']}] 직전 흐름 {sc['state']} → {sc['verdict']}")
         L.append("  규칙 | 체결% | 표본 | +목표 도달% | 기대손익% | 평균최대하락%")

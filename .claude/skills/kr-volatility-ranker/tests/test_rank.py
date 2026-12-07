@@ -36,3 +36,33 @@ def test_flags_and_exclude():
 
 def test_short_history():
     assert metrics(mk(np.full(10, 100.0), 0.02)) is None
+
+
+def test_value_sort_and_filter():
+    a = mk(np.full(30, 100.0), 0.05); a["Volume"] = 1e5   # 출렁임 크지만 거래 적음 (거래대금 0.1억)
+    b = mk(np.full(30, 100.0), 0.02); b["Volume"] = 1e8   # 거래대금 100억
+    r = rank({"A": a, "B": b}, {"A": 20e12, "B": 20e12}, sort="value")
+    assert [x["code"] for x in r] == ["B", "A"] and r[0]["avg_value_eok"] == 100 and r[0]["value_pctile"] == 100
+    assert [x["code"] for x in rank({"A": a, "B": b}, {"A": 20e12, "B": 20e12}, sort="range")] == ["A", "B"]
+    assert [x["code"] for x in rank({"A": a, "B": b}, {"A": 20e12, "B": 20e12}, min_value_eok=50)] == ["B"]
+
+
+def test_turnover_and_dry_flag():
+    d = mk(np.full(30, 100.0), 0.03); d.iloc[-5:, d.columns.get_loc("Volume")] = 1e5
+    m = metrics(d, shares=1e8)
+    assert m["value_5d_ratio"] < 0.6 and m["turnover_pct"] is not None
+    assert "거래식음" in rank({"D": d}, {"D": 20e12})[0]["flags"]
+
+
+def test_drop_partial_today():
+    from datetime import datetime, timedelta, timezone
+    import krlib
+    df = mk(np.full(5, 100.0), 0.01); last = df.index[-1]
+    kst = timezone(timedelta(hours=9))
+    assert len(krlib.drop_partial_today(df, datetime(last.year, last.month, last.day, 11, tzinfo=kst))) == 4
+    assert len(krlib.drop_partial_today(df, datetime(last.year, last.month, last.day, 16, tzinfo=kst))) == 5
+
+
+def test_spike_flag():
+    d = mk(np.full(30, 100.0), 0.03); d.iloc[-1, d.columns.get_loc("Volume")] = 3e6
+    assert "거래폭증" in rank({"D": d}, {"D": 20e12})[0]["flags"]

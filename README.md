@@ -10,9 +10,13 @@
 | `kr-vcp-screener` | 트렌드 템플릿 + VCP 수축 + 돌파 상태 | vcp-screener |
 | `kr-value-dividend-screener` | PER·PBR·배당·ROE·배당성향 | value-dividend-screener |
 | `kr-market-regime` | 지수 추세·시장 폭·분배일 → 0~100 | market-breadth / top-detector / exposure-coach |
-| `kr-volatility-ranker` | 장중 출렁임 큰 우량주 순위(+3~7% 익절 매매용) | — (신규) |
+| `kr-volatility-ranker` | 거래대금(기본)·장중 출렁임 큰 우량대형주 순위 | — (신규) |
 | `kr-entry-planner` | 2일 흐름별 확률로 내일 매수 시간·매수가·매도가·수량 계획 | — (신규) |
 | `kr-risk-gate` | 손실 한도·연패 쿨다운·매매 전 체크리스트 | drawdown-circuit-breaker / pre-trade-discipline-gate |
+
+## 현재 단타 원칙 (2026-12-07 기준)
+- 대상: **거래량(거래대금)이 높은 우량대형주** — 시총 10조원↑, 1개월 평균 거래대금 1,000억원↑
+- 익절 +3%(최대 7%), 손실 매도 안 함, 2~3일 보유. 전날 거래 폭증(20일 평균 2.5배↑) 종목은 다음날 매수 보류
 
 권장 흐름: `kr-market-regime` → `kr-volatility-ranker` → `kr-entry-planner` / `kr-vcp-screener`/`kr-value-dividend-screener` → `kr-position-sizer` → `kr-risk-gate`
 

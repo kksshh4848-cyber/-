@@ -146,6 +146,15 @@ def _listing_from_cache(market: str, max_back_days: int = 10) -> pd.DataFrame:
     raise RuntimeError("KRX 종목 목록을 가져오지 못했습니다 (FDR·캐시 모두 실패)")
 
 
+def drop_partial_today(df: pd.DataFrame, now=None) -> pd.DataFrame:
+    """마지막 봉이 오늘(KST)이고 15:40 이전이면 장중 미완성 봉이므로 제외."""
+    from datetime import datetime, timedelta, timezone
+    now = now or datetime.now(timezone(timedelta(hours=9)))
+    if len(df) and df.index[-1].date() == now.date() and (now.hour, now.minute) < (15, 40):
+        return df.iloc[:-1]
+    return df
+
+
 # ---- 지표 ---------------------------------------------------------------
 def sma(s: pd.Series, n: int) -> pd.Series:
     return s.rolling(n).mean()
