@@ -11,9 +11,10 @@
 | `kr-value-dividend-screener` | PER·PBR·배당·ROE·배당성향 | value-dividend-screener |
 | `kr-market-regime` | 지수 추세·시장 폭·분배일 → 0~100 | market-breadth / top-detector / exposure-coach |
 | `kr-volatility-ranker` | 장중 출렁임 큰 우량주 순위(+3~7% 익절 매매용) | — (신규) |
+| `kr-entry-planner` | 2일 흐름별 확률로 내일 매수 시간·매수가·매도가·수량 계획 | — (신규) |
 | `kr-risk-gate` | 손실 한도·연패 쿨다운·매매 전 체크리스트 | drawdown-circuit-breaker / pre-trade-discipline-gate |
 
-권장 흐름: `kr-market-regime` → `kr-volatility-ranker` / `kr-vcp-screener`/`kr-value-dividend-screener` → `kr-position-sizer` → `kr-risk-gate`
+권장 흐름: `kr-market-regime` → `kr-volatility-ranker` → `kr-entry-planner` / `kr-vcp-screener`/`kr-value-dividend-screener` → `kr-position-sizer` → `kr-risk-gate`
 
 ## 설치/실행
 ```bash

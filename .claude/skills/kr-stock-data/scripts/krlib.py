@@ -96,7 +96,8 @@ def csv_names(csv_dir: str | Path) -> dict[str, str]:
     if not p.exists():
         return {}
     d = pd.read_csv(p, dtype={"Code": str})
-    return dict(zip(d["Code"], d["Name"]))
+    import html  # 캐시 원본에 'KT&amp;G' 처럼 HTML 이스케이프된 이름이 섞여 있음
+    return {c: html.unescape(str(n)) for c, n in zip(d["Code"], d["Name"])}
 
 
 def index_symbol(market: str) -> str:
@@ -114,7 +115,9 @@ def list_universe(market: str = "KOSPI", min_marcap_won: float = 0, top_n: int |
     except Exception:  # FDR 이 http://data.krx.co.kr 접속 실패 시(https 전용 프록시 등) 캐시 직접 조회
         df = _listing_from_cache(market.upper())
     cols = [c for c in ["Code", "Name", "Market", "Marcap", "Stocks"] if c in df.columns]
-    df = df[cols]
+    df = df[cols].copy()
+    import html
+    df["Name"] = df["Name"].astype(str).map(html.unescape)
     if "Marcap" in df.columns:
         df = df[df["Marcap"] >= min_marcap_won].sort_values("Marcap", ascending=False)
     # 우선주(코드가 0이 아닌 끝자리)·스팩 제외: 보통주 코드는 끝자리 0
