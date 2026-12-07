@@ -8,7 +8,7 @@
 대상(사용자 기준 '대형우량주'): 시총 ≥ --min-marcap-jo(기본 20조) 이고 20일 평균 거래대금 ≥ --min-value-eok(기본 1000억)
 등급(2025-03~2026-12 백테스트 근거, SKILL.md 참고)
   A: 4일+ 상승 · 반납 50~100% · 상승폭 4%↑
-  B: 4일+ 상승 · 반납 50~100%
+  B: 4일+ 상승 · 반납 40~100% 중 A가 아닌 것 (반납 40~50% 구간 포함, 성적이 낮음)
   C: 3일 상승이거나 100% 넘게 반납(상승분 전부 반납) — 과거 성적이 평범, 참고용
 장중 실행 시 오늘 봉을 '잠정' 종가로 계산한다(15:20 전후에 다시 확인할 것).
 """
@@ -57,9 +57,10 @@ def find_events(close: np.ndarray, min_run: int = 3, retr: float = 0.5) -> list[
 
 
 def grade(ev: dict, avg_value_eok: float = 0, min_value_eok: float = 0) -> str:
-    """A: 4일+·반납 50~100%·상승폭 4%↑ / B: 4일+·반납 50~100% / C: 나머지. (거래대금은 유니버스 필터로 처리)"""
-    if ev["run"] >= 4 and ev["retr"] <= 100:
-        return "A" if ev["gain"] >= 4 else "B"
+    """A: 4일+·반납 50~100%·상승폭 4%↑ / B: 4일+·반납 40~100% 중 A가 아닌 것(반납 40~50% 포함) / C: 나머지.
+    (거래대금은 유니버스 필터로 처리)"""
+    if ev["run"] >= 4 and 40 <= ev["retr"] <= 100:
+        return "A" if ev["gain"] >= 4 and ev["retr"] >= 50 else "B"
     return "C"
 
 
@@ -81,12 +82,12 @@ def avg_value_eok(df: pd.DataFrame, t: int, n: int = 20) -> float:
     return float(v.mean() / 1e8)
 
 
-def backtest(stocks: dict[str, pd.DataFrame], min_value_eok: float, tg: float = 0.03) -> dict:
+def backtest(stocks: dict[str, pd.DataFrame], min_value_eok: float, tg: float = 0.03, retr: float = 0.4) -> dict:
     """등급별 과거 성적(입력 종목 전체 풀링). 장중 미완성 봉은 제외하고 계산."""
     rec = []
     for df in stocks.values():
         df = krlib.drop_partial_today(df)
-        for ev in find_events(df["Close"].to_numpy()):
+        for ev in find_events(df["Close"].to_numpy(), retr=retr):
             g = grade(ev, avg_value_eok(df, ev["t"]), min_value_eok)
             for hold in (3, 10):
                 r = outcome(df, ev["t"], tg, hold)
@@ -133,7 +134,8 @@ def is_partial(df: pd.DataFrame, now: datetime | None = None) -> bool:
 
 
 def scan(stocks: dict[str, pd.DataFrame], names: dict[str, str], min_value_eok: float = 1000,
-         cash: float | None = None, tg: float = 0.03, now: datetime | None = None, recent_days: int = 5) -> dict:
+         cash: float | None = None, tg: float = 0.03, now: datetime | None = None, recent_days: int = 5,
+         retr: float = 0.4) -> dict:
     sig, watch, recent, board = [], [], [], []
     for code, df in stocks.items():
         if len(df) < 30:
@@ -145,7 +147,7 @@ def scan(stocks: dict[str, pd.DataFrame], names: dict[str, str], min_value_eok: 
         base = dict(code=code, name=names.get(code, code), date=str(df.index[-1].date()),
                     provisional=partial, close=float(c[-1]), avg_value_eok=round(val))
         board.append(dict(base, **status(df)))
-        all_ev = find_events(c)
+        all_ev = find_events(c, retr=retr)
         for e in all_ev:  # 최근 며칠 내 지난 신호의 진행 상황
             if last - recent_days <= e["t"] < last:
                 mx = float(df["High"].iloc[e["t"] + 1:].max())
@@ -201,7 +203,7 @@ def render(res: dict, stats: dict, min_value_eok: float) -> str:
                 a, b = stats[g].get("3d", {}), stats[g].get("10d", {})
                 L.append(f"{g} | {a.get('n')} | {a.get('hit_pct')} | {a.get('ev_pct')} | {a.get('mae_pct')} | {b.get('hit_pct')}")
         L.append("")
-    L.append("### 신호 종목 (A: 4일+상승·반납50~100%·상승폭4%↑ / B: 4일+·반납50~100% / C: 3일 상승 또는 전부 반납 — 참고)")
+    L.append("### 신호 종목 (A: 4일+·반납50~100%·상승폭4%↑ / B: 4일+·반납40~50% 등 / C: 3일 상승·전부 반납 — 참고)")
     if not res["signals"]:
         L.append("- 오늘 조건을 만족한 종목 없음")
     for s in res["signals"]:
@@ -284,7 +286,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv-dir", help="kr-stock-data/fetch.py 로 받은 폴더 (없으면 네트워크 조회)")
     ap.add_argument("--tickers", nargs="*", default=[])
-    ap.add_argument("--min-marcap-jo", type=float, default=20, help="대형우량주 시총 하한(조원, 기본 20)")
+    ap.add_argument("--min-marcap-jo", type=float, default=9, help="대형우량주 시총 하한(조원, 기본 9)")
+    ap.add_argument("--min-retr", type=float, default=40, help="신호로 인정할 최소 반납률 %% (기본 40, 50이면 엄격)")
     ap.add_argument("--min-value-eok", type=float, default=1000, help="거래대금 하한(억원, 20일 평균, 기본 1000)")
     ap.add_argument("--start", default="2025-03-01", help="백테스트·조회 시작일")
     ap.add_argument("--cash", type=float, help="예수금(원) → 매수 가능 주수")
@@ -298,8 +301,8 @@ def main():
     names = names or nm
     if not a.tickers:
         stocks = apply_universe(stocks, mc, a.min_marcap_jo, a.min_value_eok)
-    res = scan(stocks, names, a.min_value_eok, a.cash, a.target / 100, recent_days=a.recent_days)
-    stats = {} if a.no_backtest else backtest(stocks, a.min_value_eok, a.target / 100)
+    res = scan(stocks, names, a.min_value_eok, a.cash, a.target / 100, recent_days=a.recent_days, retr=a.min_retr / 100)
+    stats = {} if a.no_backtest else backtest(stocks, a.min_value_eok, a.target / 100, a.min_retr / 100)
     print(f"대상: 시총 {a.min_marcap_jo:g}조↑ · 20일 평균 거래대금 {a.min_value_eok:g}억↑ → {len(stocks)}종목 · 기준 {max(df.index[-1] for df in stocks.values()).date() if stocks else '-'}")
     print(render(res, stats, a.min_value_eok))
     if a.out:

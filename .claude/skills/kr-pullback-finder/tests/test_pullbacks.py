@@ -74,3 +74,10 @@ def test_universe_filter_and_status():
     assert list(u) == ["BIG"]
     st = status(big)
     assert st["streak"] == -1 and st["rally_run"] == 4 and st["retr_pct"] == 62 and st["days_since_peak"] == 1
+
+
+def test_retr_40_band_is_grade_b():
+    c = np.array(FLAT + [102, 104, 106, 108, 104.8])   # 8 상승 중 3.2 반납 = 40%
+    assert find_events(c) == [] and len(find_events(c, retr=0.4)) == 1
+    e = find_events(c, retr=0.4)[0]
+    assert grade(e) == "B" and grade(dict(run=4, retr=55, gain=8)) == "A"
