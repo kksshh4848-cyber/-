@@ -286,7 +286,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--csv-dir", help="kr-stock-data/fetch.py 로 받은 폴더 (없으면 네트워크 조회)")
     ap.add_argument("--tickers", nargs="*", default=[])
-    ap.add_argument("--min-marcap-jo", type=float, default=9, help="대형우량주 시총 하한(조원, 기본 9)")
+    ap.add_argument("--min-marcap-jo", type=float, default=20, help="대형우량주 시총 하한(조원, 기본 20)")
     ap.add_argument("--min-retr", type=float, default=40, help="신호로 인정할 최소 반납률 %% (기본 40, 50이면 엄격)")
     ap.add_argument("--min-value-eok", type=float, default=1000, help="거래대금 하한(억원, 20일 평균, 기본 1000)")
     ap.add_argument("--start", default="2025-03-01", help="백테스트·조회 시작일")
